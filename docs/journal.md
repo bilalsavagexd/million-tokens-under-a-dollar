@@ -17,3 +17,13 @@ What I did today:
 A bit of history: this isn't my first try. A few months ago I worked through a project I called LLMForge, where I served a small model with vLLM on a T4, benchmarked it, and put a FastAPI gateway in front of it. None of that code survived, so I'm starting clean here. What did survive is what I learned, and I've written the useful parts down in [background.md](background.md).
 
 Next: Phase 1. Choose the model using actual sizing math instead of picking whatever's trending.
+
+### Later the same day: picking the model
+
+Spent the afternoon sizing models against the L4 instead of guessing. I set myself a rule (weights under 11 GB, so there's room left for the KV cache) and went through Qwen, Llama, Mistral and Z.ai.
+
+I got the maths wrong twice before it clicked. First I used bytes per weight parameter in the KV cache formula, but the cache has its own precision (BF16 by default) even when the weights are FP8. Then I confused "tokens that fit" with the model's context length. One is how much a single request can hold; the other is the whole cache shared by everyone at once.
+
+Picked `Qwen/Qwen3-8B-FP8` as the baseline. It leaves room for about 72,000 tokens of cache. Full reasoning is in [phase-1-model-selection.md](phase-1-model-selection.md).
+
+Next: launch the L4 and get the model serving.
