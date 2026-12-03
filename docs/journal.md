@@ -1,9 +1,19 @@
 # Journal
 
-A short entry each working day: what I did, what I measured, what broke, what I learned.
+Short notes from each working day: what I did, what I measured, what broke, and what I learned.
 
-## 2026-12-03
+## 2026-12-03 — Day 1: starting over, properly this time
 
-- Goal: prove, with real benchmarks, how cheaply and quickly a self-hosted open LLM can be served, from one GPU to an autoscaled Kubernetes service.
-- Set up the repository, folder structure and project roadmap.
-- Next: Phase 1, choosing the model with sizing math.
+I'm a DevOps engineer trying to move into AI infrastructure, and I want to land a job in that space in 2027. I nearly bought a course on scaling web apps, then realised the hard problems in LLM serving are different: GPU memory, the KV cache, token streaming, and cost per million tokens instead of cost per request. So I'm building the project I wish that course had.
+
+The question I want to answer: can a self-hosted open model serve a million tokens for under a dollar and still feel fast? I don't know the answer yet. That's the point.
+
+What I did today:
+
+- Created this repo, set up the folder structure and wrote down the plan (see the README roadmap).
+- Set a monthly AWS budget with alerts at 50% and 80%. GPUs left running are the easiest way to waste money, so this went in before anything else.
+- Picked the GPU for the first phases: a g6.xlarge with an NVIDIA L4 (24 GB). It's cheap, fits a 7 to 9B model, and supports FP8, which I want to test later.
+
+A bit of history: this isn't my first try. A few months ago I worked through a project I called LLMForge, where I served a small model with vLLM on a T4, benchmarked it, and put a FastAPI gateway in front of it. None of that code survived, so I'm starting clean here. What did survive is what I learned, and I've written the useful parts down in [background.md](background.md).
+
+Next: Phase 1. Choose the model using actual sizing math instead of picking whatever's trending.

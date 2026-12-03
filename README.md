@@ -17,7 +17,7 @@ This project answers that with real measurements. It takes an open 7 to 9B model
 
 | Phase | Goal | Status |
 |---|---|---|
-| 0. Setup | Repo, structure, cost guardrails | in progress |
+| 0. Setup | Repo, structure, cost guardrails | done |
 | 1. Baseline | Pick a model by sizing math, serve it with vLLM, measure TTFT, TPOT, throughput and cost per million tokens | not started |
 | 2. Tuning | Batching limits, prefix caching, FP8 and 4-bit quantization, context limits; before and after for each | not started |
 | 3. Infrastructure as code and observability | Terraform for the GPU instance; Prometheus and Grafana for vLLM and GPU metrics | not started |
