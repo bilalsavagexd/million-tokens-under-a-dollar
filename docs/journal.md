@@ -27,3 +27,14 @@ I got the maths wrong twice before it clicked. First I used bytes per weight par
 Picked `Qwen/Qwen3-8B-FP8` as the baseline. It leaves room for about 72,000 tokens of cache. Full reasoning is in [phase-1-model-selection.md](phase-1-model-selection.md).
 
 Next: launch the L4 and get the model serving.
+
+### Evening: the GPU wouldn't launch
+
+Tried to launch the g6.xlarge (L4) and spent the evening learning how GPU capacity actually works on AWS.
+
+- **First launch:** "Insufficient capacity". I assumed it was a quota problem. It wasn't. My quota for "Running On-Demand G and VT instances" in us-east-1 is 4 vCPUs, exactly what a g6.xlarge needs. Quota is what AWS lets me run; capacity is whether they have a free machine right now. Two different problems.
+- **Second launch:** I SSHed in, ran `nvidia-smi`, and got "couldn't communicate with the NVIDIA driver". Instead of reinstalling drivers, I checked the instance type through the metadata service first. It was a t3.micro. The launch page had fallen back to the default type, so there was no GPU at all. The driver was fine. Lesson: check the hardware is what you think it is before debugging software.
+- **Third round:** tried every Availability Zone and kept hitting capacity errors. The error message names zones by ID (use1-az1, use1-az2...), while the subnet menu shows names (us-east-1a, us-east-1b...), and AWS maps names to IDs differently for every account. So I couldn't match them by eye. Setting the subnet to "No preference" didn't help either: there were no g6.xlarge machines free anywhere in us-east-1.
+- Quotas are per region, so I can't just switch to Ohio. I've requested the G-instance quota in another region as a backup.
+
+Plan: keep retrying the L4. If it doesn't free up, fall back to a g5.xlarge (A10G). It has the same 24 GB of memory and the same quota family, twice the memory bandwidth, but no native FP8, so the model choice and sizing maths still hold.
