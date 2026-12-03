@@ -11,8 +11,8 @@ Prepare the repository and guardrails before spending money on GPUs.
 
 ## To do
 
-- [ ] AWS Budgets: a monthly budget with email alerts at 50% and 80%.
-- [ ] Confirm the "Running On-Demand G and VT instances" vCPU quota covers a g6.xlarge (4 vCPUs).
+- [x] AWS Budgets: a monthly budget with email alerts at 50% and 80%.
+- Checking the GPU quota for a g6.xlarge moved to the start of Phase 1, right before the first launch.
 
 ## Decisions
 
