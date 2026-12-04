@@ -12,8 +12,8 @@ This project answers that with real measurements. It takes an open 8B model, ser
 |---|---|---|---|---|---|
 | Baseline, 8 concurrent requests | Tesla T4 (g4dn.xlarge) | 148 | 2.0 s | 3.1 s | $0.99 |
 | Baseline, 32 concurrent requests | Tesla T4 (g4dn.xlarge) | 204 | 4.8 s | 11.4 s | $0.72 |
-| + prefix caching, 16 concurrent requests* | Tesla T4 (g4dn.xlarge) | 228 | pending | 1.9 s | $0.64 |
-| + prefix caching, 32 concurrent requests* | Tesla T4 (g4dn.xlarge) | 265 | pending | 3.0 s | $0.55 |
+| + prefix caching, 16 concurrent requests* | Tesla T4 (g4dn.xlarge) | 227 | 1.7 s | 1.9 s | $0.64 |
+| + prefix caching, 32 concurrent requests* | Tesla T4 (g4dn.xlarge) | 265 | 2.6 s | 3.0 s | $0.55 |
 
 \*Half of each prompt (256 tokens) is a shared start, like a system prompt. Prefix caching only helps when requests share their opening text. [Details](docs/phase-2-tuning/p1-prefix-caching.md).
 

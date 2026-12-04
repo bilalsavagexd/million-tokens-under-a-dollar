@@ -147,27 +147,61 @@ INPUT_LEN=256 BENCH_EXTRA_ARGS="--random-prefix-len 256" \
 
 ### Results
 
-Output throughput is in tokens per second. Cost assumes the server is kept busy at that concurrency ([how to read it](../phase-1-baseline/p2-serving-and-benchmark.md#how-to-read-the-cost-numbers)).
+vLLM 0.34.0, 100 requests per round (10 at concurrency 1), no failures. Cost assumes the server is kept busy at that concurrency ([how to read it](../phase-1-baseline/p2-serving-and-benchmark.md#how-to-read-the-cost-numbers)).
 
-| Concurrency | Throughput off | Throughput on | p95 TTFT off | p95 TTFT on | $/1M off | $/1M on |
-|---|---|---|---|---|---|---|
-| 1 | 37.5 | 38.4 | 0.97 s | 0.85 s | $3.90 | $3.81 |
-| 4 | 104.7 | 113.0 | 1.62 s | 0.93 s | $1.40 | $1.29 |
-| 8 | 146.7 | 170.9 | 3.18 s | 1.45 s | $1.00 | $0.86 |
-| 16 | 180.6 | 227.6 | 5.64 s | 1.89 s | $0.81 | **$0.64** |
-| 32 | 202.1 | 265.2 | 12.36 s | 2.98 s | $0.72 | **$0.55** |
+**The headline numbers, off vs on:**
+
+| Concurrency | Output tok/s off → on | p50 TTFT off → on | p95 TTFT off → on | $/1M off → on |
+|---|---|---|---|---|
+| 1 | 37.5 → 38.4 | 0.41 → 0.24 s | 0.97 → 0.85 s | $3.90 → $3.81 |
+| 4 | 104.7 → 113.0 | 1.61 → 0.92 s | 1.62 → 0.93 s | $1.40 → $1.29 |
+| 8 | 146.6 → 170.9 | 1.98 → 1.17 s | 3.18 → 1.45 s | $1.00 → $0.86 |
+| 16 | 180.6 → 227.4 | 3.66 → 1.74 s | 5.64 → 1.89 s | $0.81 → **$0.64** |
+| 32 | 202.0 → 265.1 | 4.84 → 2.60 s | 12.36 → 2.98 s | $0.72 → **$0.55** |
 
 ![p95 time to first token and cost per million output tokens, caching off vs on, at each concurrency level](images/prefix-caching-results.png)
 
-> These charts and the table were made from the summary output of `summarize_bench.py`. The raw JSON files are going into `benchmarks/results/` and I'll regenerate both from them with `scripts/plot_compare.py`.
+<details>
+<summary>Full tables from <code>summarize_bench.py</code></summary>
+
+**Caching off**
+
+| Concurrency | Completed | Failed | Req/s | Output tok/s | TTFT p50 (ms) | TTFT p95 (ms) | TPOT p50 (ms) | TPOT p95 (ms) | E2E p50 (s) | $ per 1M output tokens |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 10 | 0 | 0.15 | 37.5 | 405 | 967 | 24.8 | 24.9 | 6.7 | $3.897 |
+| 4 | 100 | 0 | 0.41 | 104.7 | 1608 | 1618 | 32.1 | 36.7 | 9.8 | $1.395 |
+| 8 | 100 | 0 | 0.57 | 146.6 | 1979 | 3183 | 42.8 | 51.9 | 13.7 | $0.996 |
+| 16 | 100 | 0 | 0.71 | 180.6 | 3655 | 5638 | 72.0 | 83.7 | 22.0 | $0.809 |
+| 32 | 100 | 0 | 0.79 | 202.0 | 4844 | 12360 | 132.5 | 147.1 | 39.0 | $0.723 |
+
+**Caching on**
+
+| Concurrency | Completed | Failed | Req/s | Output tok/s | TTFT p50 (ms) | TTFT p95 (ms) | TPOT p50 (ms) | TPOT p95 (ms) | E2E p50 (s) | $ per 1M output tokens |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 10 | 0 | 0.15 | 38.4 | 236 | 851 | 24.8 | 24.9 | 6.6 | $3.806 |
+| 4 | 100 | 0 | 0.44 | 113.0 | 922 | 927 | 31.9 | 34.5 | 9.1 | $1.293 |
+| 8 | 100 | 0 | 0.67 | 170.9 | 1167 | 1448 | 41.6 | 45.0 | 11.8 | $0.855 |
+| 16 | 100 | 0 | 0.89 | 227.4 | 1741 | 1891 | 60.5 | 66.1 | 17.3 | $0.642 |
+| 32 | 100 | 0 | 1.04 | 265.1 | 2603 | 2975 | 103.2 | 111.3 | 29.2 | $0.551 |
+
+</details>
+
+Raw results: [caching off](../../benchmarks/results/t4-qwen3-8b-awq-prefix-off/), [caching on](../../benchmarks/results/t4-qwen3-8b-awq-prefix-on/). The chart is drawn from those files with:
+
+```bash
+python3 scripts/plot_compare.py \
+  benchmarks/results/t4-qwen3-8b-awq-prefix-off "Caching off" \
+  benchmarks/results/t4-qwen3-8b-awq-prefix-on "Caching on" \
+  0.526 docs/phase-2-tuning/images/prefix-caching-results.png "Prefix caching on a T4"
+```
 
 ## Reading the numbers
 
-**The slow tail is where it shows.** p95 TTFT is the wait that 1 user in 20 gets. At 32 concurrent requests it went from 12.4 s to 3.0 s, 76% less. The median (p50) TTFT dropped by roughly 40 to 50% at every level from 4 up. Waits get long when requests queue behind each other's prefill; cut the prefill in half and the queue drains much faster.
+**The slow tail is where it shows.** p95 TTFT is the wait that 1 user in 20 gets. At 32 concurrent requests it went from 12.4 s to 3.0 s, 76% less. The median (p50) TTFT dropped by 41 to 52% at every level from 4 up. Waits get long when requests queue behind each other's prefill; cut the prefill in half and the queue drains much faster.
 
 **Concurrency 1 barely moves.** With one request at a time there's no queue, and reading 256 tokens on a T4 only takes a fraction of a second anyway. Prefix caching saves real time when many requests are waiting, not when one is.
 
-**It got faster at writing too.** Time per output token at 32 dropped about 22%. Less prefill work means fewer decode steps get slowed down by someone else's prompt being read in the same batch.
+**It got faster at writing too.** Time per output token at 32 dropped 22% (132.5 to 103.2 ms, so the answer streams at about 10 tokens a second instead of 8). Less prefill work means fewer decode steps get slowed down by someone else's prompt being read in the same batch.
 
 **And cheaper.** Throughput at 32 went up 31% (202 to 265 tokens/s), so the same hour of GPU produces more tokens: $0.72 to $0.55 per million.
 
@@ -181,7 +215,7 @@ Output throughput is in tokens per second. Cost assumes the server is kept busy 
 - **Every request shares the same prefix.** A real service might have a few different system prompts competing for cache space. With limited memory, as on the T4, some would get evicted.
 - **It's on by default.** I didn't "turn on" an optimisation; I turned it off to see what it was doing. The practical lesson is the prompt design rule, not a flag.
 - **Concurrency 1 is noisy.** Only 10 requests in that round, so the p95 there is close to the slowest single request.
-- **vLLM version.** The sweep script now saves it next to the results; I'll add it here once the raw files are committed.
+- **vLLM version.** Both runs used vLLM 0.34.0 (saved next to the results). The Phase 1 baseline didn't record its version, so the 1 to 2% match with it is a sanity check, not a strict comparison.
 
 ## Next
 
