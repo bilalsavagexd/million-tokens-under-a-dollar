@@ -12,7 +12,10 @@ This project answers that with real measurements. It takes an open 8B model, ser
 |---|---|---|---|---|---|
 | Baseline, 8 concurrent requests | Tesla T4 (g4dn.xlarge) | 148 | 2.0 s | 3.1 s | $0.99 |
 | Baseline, 32 concurrent requests | Tesla T4 (g4dn.xlarge) | 204 | 4.8 s | 11.4 s | $0.72 |
-| Tuned (Phase 2) | Tesla T4 | pending | pending | pending | pending |
+| + prefix caching, 16 concurrent requests* | Tesla T4 (g4dn.xlarge) | 228 | pending | 1.9 s | $0.64 |
+| + prefix caching, 32 concurrent requests* | Tesla T4 (g4dn.xlarge) | 265 | pending | 3.0 s | $0.55 |
+
+\*Half of each prompt (256 tokens) is a shared start, like a system prompt. Prefix caching only helps when requests share their opening text. [Details](docs/phase-2-tuning/p1-prefix-caching.md).
 
 **How to read the cost:** $0.99 at 8 concurrent requests means that with 8 users keeping the server busy, it takes about 1.9 hours to generate a million output tokens (about 3,900 requests, 3 million tokens in and out), and 1.9 hours of the GPU costs about $0.99. It assumes the server is never idle. [Worked example](docs/phase-1-baseline/p2-serving-and-benchmark.md#how-to-read-the-cost-numbers).
 
@@ -24,7 +27,7 @@ Model: `Qwen/Qwen3-8B-AWQ`, 512 input and 256 output tokens per request. Full ta
 |---|---|---|
 | 0. Setup | Repo, structure, cost guardrails | done |
 | 1. Baseline | Pick a model by sizing math, serve it with vLLM, measure TTFT, TPOT, throughput and cost per million tokens | done on a T4 ([model choice](docs/phase-1-baseline/p1-model-selection.md), [results](docs/phase-1-baseline/p2-serving-and-benchmark.md)); L4 rerun pending capacity |
-| 2. Tuning | Batching limits, prefix caching, FP8 and 4-bit quantization, context limits; before and after for each | not started |
+| 2. Tuning | Batching limits, prefix caching, FP8 and 4-bit quantization, context limits; before and after for each | in progress: [prefix caching](docs/phase-2-tuning/p1-prefix-caching.md) done |
 | 3. Infrastructure as code and observability | Terraform for the GPU instance; Prometheus and Grafana for vLLM and GPU metrics | not started |
 | 4. Kubernetes | NVIDIA GPU Operator, vLLM Deployment, rate-limited gateway, KEDA autoscaling on queue depth, failure testing | not started |
 | 5. Write-up | Architecture diagram, results, lessons learned | not started |
