@@ -2,6 +2,12 @@
 
 **Short answer for a T4:** yes, a self-hosted 8B model can serve a million output tokens for under a dollar, but only by making users wait. At 8 concurrent requests it costs $0.99 per million output tokens with a 2-second wait for the first word. At 32 it drops to $0.72, but 1 user in 20 waits over 11 seconds and the answer streams at about 8 tokens a second. Cheap or fast, not both, on this GPU.
 
+## Goal
+
+Find the point where sending more requests at once stops making the GPU more productive and only makes users wait.
+
+Batching lets a GPU work on many requests in one go, so total throughput rises as concurrency goes up. But each request then shares the GPU with more others, so every user waits longer for the first word and sees the answer stream more slowly. At some point the extra throughput is small and the extra waiting is large. That point (saturation) tells me how much traffic one GPU can sensibly take, and what a million tokens costs at that load.
+
 ## The GPU changed, and why
 
 The plan was an NVIDIA L4 (g6.xlarge). AWS had no g6.xlarge capacity anywhere in us-east-1, and none for the g5.xlarge (A10G) either. My GPU quota is per region, and I've requested it in other regions, but it hadn't come through after seven hours. The g4dn.xlarge (Tesla T4) uses the same quota and was available, so the baseline runs there.
@@ -67,6 +73,38 @@ Raw results and logs: [`benchmarks/results/t4-qwen3-8b-awq/`](../../benchmarks/r
 | 32 | 100 | 0 | 0.80 | 203.8 | 4795 | 11447 | 131.3 | 144.4 | 38.6 | $0.717 |
 
 460 requests, zero failures.
+
+## How to read the cost numbers
+
+Take the concurrency 8 row as an example.
+
+**Req/s is a rate, not a duration.** 0.58 req/s means the server finishes 0.58 requests every second across all 8 users. Each single request takes about 13.6 seconds from start to finish (E2E p50). The two numbers agree through Little's Law: requests in progress = throughput × time per request, and 0.58 × 13.6 ≈ 8.
+
+**$ per 1M output tokens is the cost of the GPU time needed to produce a million output tokens at that rate:**
+
+| Step | Calculation | Result |
+|---|---|---|
+| Output tokens per second | 0.58 req/s × 256 tokens | ~148 tokens/s |
+| Time to produce 1 million | 1,000,000 ÷ 148 | 6,750 s ≈ 1.9 hours |
+| Cost of that GPU time | 1.9 h × $0.526 per hour | ~$0.99 |
+
+**What happens in those 1.9 hours:**
+
+| | Count |
+|---|---|
+| Output tokens generated | ~1,000,000 |
+| Input tokens processed | ~2,000,000 (512 per request) |
+| Total tokens | ~3,000,000 |
+| Requests completed | ~3,900 (1,000,000 ÷ 256) |
+
+In one sentence: with 8 users keeping it busy, the T4 completes about 3,900 requests in 1.9 hours, processing about 3 million tokens (2 million in, 1 million out), and that GPU time costs about $0.99.
+
+Requests and tokens are different units. A request is one question and its answer; tokens are the pieces of text inside it, 768 per request here. API providers charge per token, and they price input and output separately.
+
+**Two assumptions behind every cost figure:**
+
+- The server is never idle. I pay $0.526 every hour whether requests arrive or not. If traffic only keeps it busy half the time, the real cost per million tokens doubles.
+- Only output tokens are counted. The input tokens are processed in the same time, but they aren't in the price per output token.
 
 ## What I learned
 
