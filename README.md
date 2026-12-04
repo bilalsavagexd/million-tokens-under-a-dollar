@@ -35,10 +35,10 @@ Model: `Qwen/Qwen3-8B-AWQ`, 512 input and 256 output tokens per request. Full ta
 |---|---|
 | [`docs/`](docs/) | One folder per phase, with numbered parts (`p1`, `p2`...), plus a running journal. Start at the [docs index](docs/README.md) |
 | `benchmarks/` | Load-test scripts; raw results in `benchmarks/results/` |
-| `serving/` | vLLM launch configuration and the API gateway |
+| `serving/` | vLLM launch scripts (and later the API gateway) |
 | `infra/terraform/` | The GPU instance as code |
 | `deploy/k8s/` | Kubernetes manifests |
-| `scripts/` | Helper scripts |
+| `scripts/` | Instance setup, benchmark sweep, results table and charts |
 
 ## Ground rules
 
