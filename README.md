@@ -14,6 +14,8 @@ This project answers that with real measurements. It takes an open 8B model, ser
 | Baseline, 32 concurrent requests | Tesla T4 (g4dn.xlarge) | 204 | 4.8 s | 11.4 s | $0.72 |
 | Tuned (Phase 2) | Tesla T4 | pending | pending | pending | pending |
 
+**How to read the cost:** $0.99 at 8 concurrent requests means that with 8 users keeping the server busy, it takes about 1.9 hours to generate a million output tokens (about 3,900 requests, 3 million tokens in and out), and 1.9 hours of the GPU costs about $0.99. It assumes the server is never idle. [Worked example](docs/phase-1-baseline/p2-serving-and-benchmark.md#how-to-read-the-cost-numbers).
+
 Model: `Qwen/Qwen3-8B-AWQ`, 512 input and 256 output tokens per request. Full table and method: [Phase 1 baseline](docs/phase-1-baseline/p2-serving-and-benchmark.md). Raw results: [`benchmarks/results/`](benchmarks/results/).
 
 ## Roadmap
