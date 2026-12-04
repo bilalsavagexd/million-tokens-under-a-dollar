@@ -50,3 +50,11 @@ Ran my first proper benchmark: five rounds at 1, 4, 8, 16 and 32 concurrent requ
 The result: under a dollar per million output tokens from concurrency 8 up ($0.72 at 32), but by then the first word takes seconds and the stream crawls. Throughput stops paying off around 16. So on a T4 the answer to "cheap and fast?" is "pick one". Full write-up in [phase-1-baseline.md](phase-1-baseline/p2-serving-and-benchmark.md).
 
 Also noticed TTFT jumps at concurrency 4 because identical requests arrive in synchronised waves. The queue times in the result file show it clearly. Something to fix in how I benchmark.
+
+### Later: prefix caching, and actually understanding it
+
+Ran my first tuning experiment: the same sweep with prefix caching off and on, where every prompt starts with the same 256 tokens. The numbers came back much better (p95 first-token wait at 32 concurrent requests went from 12.4 s to 3.0 s, cost from $0.72 to $0.55) and I couldn't explain a single one of them.
+
+So I stopped and went back to basics: what a cache is, what the KV cache stores, and why reuse only works for the start of a prompt. The part that finally clicked: every token's notes depend on all the tokens before it, so two prompts can only share work up to their first difference. Which means the order of a prompt matters. Fixed stuff first, changing stuff last.
+
+Also: it's on by default. I didn't switch on an optimisation, I switched it off to see what it does. Write-up with diagrams in [p1-prefix-caching.md](phase-2-tuning/p1-prefix-caching.md).
