@@ -72,6 +72,10 @@ Raw results and logs: [`benchmarks/results/t4-qwen3-8b-awq/`](../benchmarks/resu
 
 **Throughput flattens around 16.** Each doubling of concurrency buys less:
 
+![Output throughput rises from 38 tokens/s at concurrency 1 to 204 at concurrency 32, flattening after 16](images/t4-awq-throughput.png)
+
+The x-axis is evenly spaced by step, not to scale. Regenerate the chart with [`scripts/plot_bench.py`](../scripts/plot_bench.py).
+
 | Step | Throughput gain |
 |---|---|
 | 1 → 4 (×4) | ×2.8 |
