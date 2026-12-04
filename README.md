@@ -14,14 +14,14 @@ This project answers that with real measurements. It takes an open 8B model, ser
 | Baseline, 32 concurrent requests | Tesla T4 (g4dn.xlarge) | 204 | 4.8 s | 11.4 s | $0.72 |
 | Tuned (Phase 2) | Tesla T4 | pending | pending | pending | pending |
 
-Model: `Qwen/Qwen3-8B-AWQ`, 512 input and 256 output tokens per request. Full table and method: [Phase 1 baseline](docs/phase-1-baseline.md). Raw results: [`benchmarks/results/`](benchmarks/results/).
+Model: `Qwen/Qwen3-8B-AWQ`, 512 input and 256 output tokens per request. Full table and method: [Phase 1 baseline](docs/phase-1-baseline/p2-serving-and-benchmark.md). Raw results: [`benchmarks/results/`](benchmarks/results/).
 
 ## Roadmap
 
 | Phase | Goal | Status |
 |---|---|---|
 | 0. Setup | Repo, structure, cost guardrails | done |
-| 1. Baseline | Pick a model by sizing math, serve it with vLLM, measure TTFT, TPOT, throughput and cost per million tokens | done on a T4 ([model choice](docs/phase-1-model-selection.md), [results](docs/phase-1-baseline.md)); L4 rerun pending capacity |
+| 1. Baseline | Pick a model by sizing math, serve it with vLLM, measure TTFT, TPOT, throughput and cost per million tokens | done on a T4 ([model choice](docs/phase-1-baseline/p1-model-selection.md), [results](docs/phase-1-baseline/p2-serving-and-benchmark.md)); L4 rerun pending capacity |
 | 2. Tuning | Batching limits, prefix caching, FP8 and 4-bit quantization, context limits; before and after for each | not started |
 | 3. Infrastructure as code and observability | Terraform for the GPU instance; Prometheus and Grafana for vLLM and GPU metrics | not started |
 | 4. Kubernetes | NVIDIA GPU Operator, vLLM Deployment, rate-limited gateway, KEDA autoscaling on queue depth, failure testing | not started |
@@ -31,7 +31,7 @@ Model: `Qwen/Qwen3-8B-AWQ`, 512 input and 256 output tokens per request. Full ta
 
 | Path | Contents |
 |---|---|
-| `docs/` | One write-up per phase, plus a running journal |
+| [`docs/`](docs/) | One folder per phase, with numbered parts (`p1`, `p2`...), plus a running journal. Start at the [docs index](docs/README.md) |
 | `benchmarks/` | Load-test scripts; raw results in `benchmarks/results/` |
 | `serving/` | vLLM launch configuration and the API gateway |
 | `infra/terraform/` | The GPU instance as code |

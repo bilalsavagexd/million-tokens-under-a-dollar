@@ -1,4 +1,4 @@
-# Phase 0: Setup
+# Phase 0, part 1: repo and cost guardrails
 
 ## Goal
 
