@@ -38,3 +38,15 @@ Tried to launch the g6.xlarge (L4) and spent the evening learning how GPU capaci
 - Quotas are per region, so I can't just switch to Ohio. I've requested the G-instance quota in another region as a backup.
 
 Plan: keep retrying the L4. If it doesn't free up, fall back to a g5.xlarge (A10G). It has the same 24 GB of memory and the same quota family, twice the memory bandwidth, but no native FP8, so the model choice and sizing maths still hold.
+
+## 2026-12-04 — Day 2: first real numbers
+
+Gave up waiting on the L4 and A10G (no capacity, and the quota requests for other regions still hadn't come through) and launched a g4dn.xlarge with a T4 instead. Switched to the AWQ build of the same model, since the T4 can't do FP8.
+
+The best moment today: vLLM reported 39,424 tokens of KV cache, and I'd predicted about 40,000 from the config file before launching. Same for max concurrency, 2.41x against my 2.4x. The maths I'd been struggling with yesterday actually works.
+
+Ran my first proper benchmark: five rounds at 1, 4, 8, 16 and 32 concurrent requests. It took me a few tries to understand that `--max-concurrency` means seats at the counter, not customers, and that the total number of requests is shared across those seats.
+
+The result: under a dollar per million output tokens from concurrency 8 up ($0.72 at 32), but by then the first word takes seconds and the stream crawls. Throughput stops paying off around 16. So on a T4 the answer to "cheap and fast?" is "pick one". Full write-up in [phase-1-baseline.md](phase-1-baseline.md).
+
+Also noticed TTFT jumps at concurrency 4 because identical requests arrive in synchronised waves. The queue times in the result file show it clearly. Something to fix in how I benchmark.
