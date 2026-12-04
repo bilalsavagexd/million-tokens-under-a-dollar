@@ -50,3 +50,9 @@ Ran my first proper benchmark: five rounds at 1, 4, 8, 16 and 32 concurrent requ
 The result: under a dollar per million output tokens from concurrency 8 up ($0.72 at 32), but by then the first word takes seconds and the stream crawls. Throughput stops paying off around 16. So on a T4 the answer to "cheap and fast?" is "pick one". Full write-up in [phase-1-baseline.md](phase-1-baseline/p2-serving-and-benchmark.md).
 
 Also noticed TTFT jumps at concurrency 4 because identical requests arrive in synchronised waves. The queue times in the result file show it clearly. Something to fix in how I benchmark.
+
+### Later: lost the instance
+
+Accidentally terminated the instance instead of stopping it. The disk went with it, so the virtual environment, vLLM and the downloaded model are gone. The benchmark results were already in the repo, so nothing important was lost, but setting the machine up again by hand would take a while every time this happens.
+
+So I turned the setup into scripts: `scripts/setup_instance.sh` installs everything on a fresh instance in one command, and `serving/serve_t4_qwen3_8b_awq.sh` starts the server with the same settings every time and keeps its log. Also turned on termination protection for the new instance.
