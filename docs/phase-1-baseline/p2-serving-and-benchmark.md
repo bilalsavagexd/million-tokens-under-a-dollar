@@ -1,4 +1,4 @@
-# Phase 1, part 2: the baseline
+# Phase 1, part 2: serving and benchmarking the baseline
 
 **Short answer for a T4:** yes, a self-hosted 8B model can serve a million output tokens for under a dollar, but only by making users wait. At 8 concurrent requests it costs $0.99 per million output tokens with a 2-second wait for the first word. At 32 it drops to $0.72, but 1 user in 20 waits over 11 seconds and the answer streams at about 8 tokens a second. Cheap or fast, not both, on this GPU.
 
@@ -29,7 +29,7 @@ vllm serve Qwen/Qwen3-8B-AWQ \
 
 ## Prediction vs reality
 
-Before launching, I worked out the memory from the model's `config.json` and the GPU size (method in [phase-1-model-selection.md](phase-1-model-selection.md)).
+Before launching, I worked out the memory from the model's `config.json` and the GPU size (method in [phase-1-model-selection.md](p1-model-selection.md)).
 
 ```
 Usable memory   = 15 GB × 0.9                    = 13.5 GB
@@ -48,13 +48,13 @@ The sizing method holds up on real hardware.
 
 ## How I benchmarked
 
-[`scripts/bench_sweep.sh`](../scripts/bench_sweep.sh) runs `vllm bench serve` against the server at concurrency 1, 4, 8, 16 and 32, on the same machine so the network doesn't affect the numbers.
+[`scripts/bench_sweep.sh`](../../scripts/bench_sweep.sh) runs `vllm bench serve` against the server at concurrency 1, 4, 8, 16 and 32, on the same machine so the network doesn't affect the numbers.
 
 - Every request is 512 random input tokens and exactly 256 output tokens (`--ignore-eos`), roughly one chat turn.
 - Concurrency 1 sends 10 requests; the others send 100.
 - Each request needs 768 tokens of cache, so about 51 fit at once (39,424 / 768). I stopped at 32 to measure batching, not queueing for memory.
 
-Raw results and logs: [`benchmarks/results/t4-qwen3-8b-awq/`](../benchmarks/results/t4-qwen3-8b-awq/). The table below comes from [`scripts/summarize_bench.py`](../scripts/summarize_bench.py).
+Raw results and logs: [`benchmarks/results/t4-qwen3-8b-awq/`](../../benchmarks/results/t4-qwen3-8b-awq/). The table below comes from [`scripts/summarize_bench.py`](../../scripts/summarize_bench.py).
 
 ## Results
 
@@ -71,6 +71,10 @@ Raw results and logs: [`benchmarks/results/t4-qwen3-8b-awq/`](../benchmarks/resu
 ## What I learned
 
 **Throughput flattens around 16.** Each doubling of concurrency buys less:
+
+![Output throughput rises from 38 tokens/s at concurrency 1 to 204 at concurrency 32, flattening after 16](images/t4-awq-throughput.png)
+
+The x-axis is evenly spaced by step, not to scale. Regenerate the chart with [`scripts/plot_bench.py`](../../scripts/plot_bench.py).
 
 | Step | Throughput gain |
 |---|---|

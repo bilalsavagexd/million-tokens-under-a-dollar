@@ -24,7 +24,7 @@ Spent the afternoon sizing models against the L4 instead of guessing. I set myse
 
 I got the maths wrong twice before it clicked. First I used bytes per weight parameter in the KV cache formula, but the cache has its own precision (BF16 by default) even when the weights are FP8. Then I confused "tokens that fit" with the model's context length. One is how much a single request can hold; the other is the whole cache shared by everyone at once.
 
-Picked `Qwen/Qwen3-8B-FP8` as the baseline. It leaves room for about 72,000 tokens of cache. Full reasoning is in [phase-1-model-selection.md](phase-1-model-selection.md).
+Picked `Qwen/Qwen3-8B-FP8` as the baseline. It leaves room for about 72,000 tokens of cache. Full reasoning is in [phase-1-model-selection.md](phase-1-baseline/p1-model-selection.md).
 
 Next: launch the L4 and get the model serving.
 
@@ -47,6 +47,6 @@ The best moment today: vLLM reported 39,424 tokens of KV cache, and I'd predicte
 
 Ran my first proper benchmark: five rounds at 1, 4, 8, 16 and 32 concurrent requests. It took me a few tries to understand that `--max-concurrency` means seats at the counter, not customers, and that the total number of requests is shared across those seats.
 
-The result: under a dollar per million output tokens from concurrency 8 up ($0.72 at 32), but by then the first word takes seconds and the stream crawls. Throughput stops paying off around 16. So on a T4 the answer to "cheap and fast?" is "pick one". Full write-up in [phase-1-baseline.md](phase-1-baseline.md).
+The result: under a dollar per million output tokens from concurrency 8 up ($0.72 at 32), but by then the first word takes seconds and the stream crawls. Throughput stops paying off around 16. So on a T4 the answer to "cheap and fast?" is "pick one". Full write-up in [phase-1-baseline.md](phase-1-baseline/p2-serving-and-benchmark.md).
 
 Also noticed TTFT jumps at concurrency 4 because identical requests arrive in synchronised waves. The queue times in the result file show it clearly. Something to fix in how I benchmark.

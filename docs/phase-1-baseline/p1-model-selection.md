@@ -78,4 +78,4 @@ Same model, four memory setups, measured instead of guessed:
 
 ## Update: the baseline ran on a T4
 
-AWS had no L4 (g6.xlarge) or A10G (g5.xlarge) capacity in us-east-1 when I tried to launch, so the baseline ran on a g4dn.xlarge with a Tesla T4 (16 GB). The T4 can't run FP8 checkpoints, so I used `Qwen/Qwen3-8B-AWQ`, the candidate I'd kept for Phase 2. My sizing predicted about 40,000 tokens of KV cache on the T4, and vLLM reported 39,424. Details and results are in [phase-1-baseline.md](phase-1-baseline.md). The L4 with `Qwen3-8B-FP8` is still the plan once capacity is available.
+AWS had no L4 (g6.xlarge) or A10G (g5.xlarge) capacity in us-east-1 when I tried to launch, so the baseline ran on a g4dn.xlarge with a Tesla T4 (16 GB). The T4 can't run FP8 checkpoints, so I used `Qwen/Qwen3-8B-AWQ`, the candidate I'd kept for Phase 2. My sizing predicted about 40,000 tokens of KV cache on the T4, and vLLM reported 39,424. Details and results are in [phase-1-baseline.md](p2-serving-and-benchmark.md). The L4 with `Qwen3-8B-FP8` is still the plan once capacity is available.
