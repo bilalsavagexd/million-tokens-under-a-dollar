@@ -55,4 +55,4 @@ Also noticed TTFT jumps at concurrency 4 because identical requests arrive in sy
 
 Accidentally terminated the instance instead of stopping it. The disk went with it, so the virtual environment, vLLM and the downloaded model are gone. The benchmark results were already in the repo, so nothing important was lost, but setting the machine up again by hand would take a while every time this happens.
 
-So I turned the setup into scripts: `scripts/setup_instance.sh` installs everything on a fresh instance in one command, and `serving/serve_t4_qwen3_8b_awq.sh` starts the server with the same settings every time and keeps its log. Also turned on termination protection for the new instance.
+So I turned the setup into scripts: `scripts/setup_instance.sh` installs everything on a fresh instance in one command, and `serving/serve_t4_qwen3_8b_awq.sh` starts the server with the same settings every time and keeps its log. Next time I launch one, termination protection goes on first.
