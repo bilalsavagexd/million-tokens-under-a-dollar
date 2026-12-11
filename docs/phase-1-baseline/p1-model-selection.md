@@ -19,6 +19,15 @@ KV budget             = 21.6 GB − weights − 1.5 GB overhead
 Tokens that fit       = KV budget / KV per token
 ```
 
+All of these are in decimal GB (10⁹ bytes), the unit GPU labels and Hugging Face use. vLLM's logs use GiB (2³⁰ bytes), so convert before comparing: 1 GB = 0.931 GiB.
+
+> **Update after measuring on the L4** ([part 3](p3-l4-baseline.md#prediction-vs-reality)): the prediction of ~72,000 tokens came out at 69,120, 4% lower. The gap wasn't the formula or the units: vLLM sees 22.04 GiB (23.67 GB) on a "24 GB" card, because the driver keeps some for itself, so usable memory was 21.3 GB, not 21.6. Weights plus overhead (11.0 GB measured against 10.95 GB budgeted) were almost exactly right. Better inputs next time:
+>
+> ```
+> Usable memory = memory the GPU reports (nvidia-smi or vLLM's log) × 0.9
+> Overhead      = 1.1 to 1.7 GiB for an 8B model (activations + CUDA graphs)
+> ```
+
 Two things I got wrong at first and want to remember:
 
 - **Bytes per KV value is not bytes per parameter.** The weights can be FP8 while the KV cache is still BF16 (2 bytes), which is vLLM's default. They're separate pieces of memory.
