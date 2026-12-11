@@ -7,6 +7,8 @@ Usage:
         benchmarks/results/t4-qwen3-8b-awq-prefix-off "Caching off" \
         benchmarks/results/t4-qwen3-8b-awq-prefix-on "Caching on" \
         0.526 docs/phase-2-tuning/images/prefix-caching-results.png "Prefix caching on a T4"
+
+PRICE_PER_HOUR is one price for both, or "PRICE_A,PRICE_B" when the runs used different instances.
 """
 import glob
 import json
@@ -66,7 +68,9 @@ def main():
     if len(sys.argv) < 8:
         sys.exit(__doc__)
     dir_a, label_a, dir_b, label_b, price, output, title = sys.argv[1:8]
-    a, b = load(dir_a, float(price)), load(dir_b, float(price))
+    prices = [float(p) for p in price.split(",")]
+    price_a, price_b = prices[0], prices[-1]
+    a, b = load(dir_a, price_a), load(dir_b, price_b)
     concurrency = sorted(set(a) & set(b))
     plot(concurrency, [[a[c] for c in concurrency], [b[c] for c in concurrency]],
          [label_a, label_b], output, title)

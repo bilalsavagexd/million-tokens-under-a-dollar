@@ -135,8 +135,9 @@ Going from 16 to 32 adds 11% more tokens while each user's streaming slows to ab
 - One run per concurrency level, so no error bars yet.
 - Synchronised arrivals (see above) make TTFT look worse than real traffic would.
 - I didn't record the vLLM version for this run. Next runs will.
+- This run used my original sweep script, which sent every round with the same random seed, so later rounds could reuse cached prompts from earlier ones. It matches the later "caching off" run (where reuse is impossible) within 1 to 2%, so the effect looks small, but it isn't ruled out. Found and fixed in [part 3](p3-l4-baseline.md#how-i-benchmarked).
 
 ## Next
 
 - Phase 2: tune on this setup (batch limits, prefix caching, chunked prefill) and measure before and after.
-- Rerun the same sweep on the L4 with `Qwen3-8B-FP8` when capacity is available, and compare cost per million tokens.
+- Rerun the same sweep on the L4 with `Qwen3-8B-FP8` when capacity is available, and compare cost per million tokens. Done: [part 3](p3-l4-baseline.md).

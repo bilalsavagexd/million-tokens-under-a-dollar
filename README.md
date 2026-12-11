@@ -12,21 +12,23 @@ This project answers that with real measurements. It takes an open 8B model, ser
 |---|---|---|---|---|---|
 | Baseline, 8 concurrent requests | Tesla T4 (g4dn.xlarge) | 148 | 2.0 s | 3.1 s | $0.99 |
 | Baseline, 32 concurrent requests | Tesla T4 (g4dn.xlarge) | 204 | 4.8 s | 11.4 s | $0.72 |
-| + prefix caching, 16 concurrent requests* | Tesla T4 (g4dn.xlarge) | 227 | 1.7 s | 1.9 s | $0.64 |
-| + prefix caching, 32 concurrent requests* | Tesla T4 (g4dn.xlarge) | 265 | 2.6 s | 3.0 s | $0.55 |
+| Baseline, 16 concurrent requests | NVIDIA L4 (g6.xlarge) | 280 | 1.8 s | 2.8 s | $0.80 |
+| Baseline, 48 concurrent requests | NVIDIA L4 (g6.xlarge) | 485 | 2.4 s | 7.9 s | $0.46 |
 
-\*Half of each prompt (256 tokens) is a shared start, like a system prompt. Prefix caching only helps when requests share their opening text. [Details](docs/phase-2-tuning/p1-prefix-caching.md).
+T4: `Qwen/Qwen3-8B-AWQ` at $0.526/hour. L4: `Qwen/Qwen3-8B-FP8` at $0.8048/hour. Both 512 input and 256 output tokens per request. The L4 is slower than the T4 for a single user (it reads twice the bytes of weights per token) but nearly twice as fast under load, and saturates around 48 concurrent requests instead of 16. Details: [T4 baseline](docs/phase-1-baseline/p2-serving-and-benchmark.md), [L4 baseline](docs/phase-1-baseline/p3-l4-baseline.md).
+
+Phase 2 tuning results are being redone on the L4. The first prefix caching experiment (on the T4) is [written up](docs/phase-2-tuning/p1-prefix-caching.md), but its "caching on" numbers were flattered by a benchmark bug I found later, so they're not in this table.
 
 **How to read the cost:** $0.99 at 8 concurrent requests means that with 8 users keeping the server busy, it takes about 1.9 hours to generate a million output tokens (about 3,900 requests, 3 million tokens in and out), and 1.9 hours of the GPU costs about $0.99. It assumes the server is never idle. [Worked example](docs/phase-1-baseline/p2-serving-and-benchmark.md#how-to-read-the-cost-numbers).
 
-Model: `Qwen/Qwen3-8B-AWQ`, 512 input and 256 output tokens per request. Full table and method: [Phase 1 baseline](docs/phase-1-baseline/p2-serving-and-benchmark.md). Raw results: [`benchmarks/results/`](benchmarks/results/).
+Raw results for every number: [`benchmarks/results/`](benchmarks/results/).
 
 ## Roadmap
 
 | Phase | Goal | Status |
 |---|---|---|
 | 0. Setup | Repo, structure, cost guardrails | done |
-| 1. Baseline | Pick a model by sizing math, serve it with vLLM, measure TTFT, TPOT, throughput and cost per million tokens | done on a T4 ([model choice](docs/phase-1-baseline/p1-model-selection.md), [results](docs/phase-1-baseline/p2-serving-and-benchmark.md)); L4 rerun pending capacity |
+| 1. Baseline | Pick a model by sizing math, serve it with vLLM, measure TTFT, TPOT, throughput and cost per million tokens | done ([model choice](docs/phase-1-baseline/p1-model-selection.md), [T4](docs/phase-1-baseline/p2-serving-and-benchmark.md), [L4](docs/phase-1-baseline/p3-l4-baseline.md)) |
 | 2. Tuning | Batching limits, prefix caching, FP8 and 4-bit quantization, context limits; before and after for each | in progress: [prefix caching](docs/phase-2-tuning/p1-prefix-caching.md) done |
 | 3. Infrastructure as code and observability | Terraform for the GPU instance; Prometheus and Grafana for vLLM and GPU metrics | not started |
 | 4. Kubernetes | NVIDIA GPU Operator, vLLM Deployment, rate-limited gateway, KEDA autoscaling on queue depth, failure testing | not started |
