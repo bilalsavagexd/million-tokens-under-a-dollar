@@ -76,3 +76,9 @@ Fix: every round now gets its own seed. Lesson: when a number looks too good, ch
 ### Later: the clean L4 baseline
 
 Reran with the fixed script and checked the server log while it ran: 0.0% cache hits from start to finish. The L4 is slower than the T4 for one user (it reads twice the bytes of weights per token), nearly twice as fast at 32, saturates around 48, and costs $0.80 per million output tokens at 16 users with a 2.8 s worst-case first word. Also spotted the next problem: from 16 users up, 1 in 100 gaps between tokens is a freeze of up to 0.8 s. That's what Phase 2 part 2 is about. Write-up: [p3-l4-baseline.md](phase-1-baseline/p3-l4-baseline.md).
+
+### Later: tokens per step, and a benchmark that lies
+
+Tested the per-step token limit at 512, 2048 and 8192 on the L4. 512 cut the worst stream freezes from 0.8 s to 0.25 s and, to my surprise, halved the typical wait for the first word, for 1 to 3% less throughput. Reading prompts one after another gets most people started sooner than reading them all together.
+
+8192 looked perfect for freezes, and that was the benchmark: identical requests at fixed concurrency all finish together and arrive together, so the big round happened while nobody was streaming. Real users don't arrive in waves. Added an open-loop benchmark (random arrivals, varied lengths) to test it properly. Write-up: [p2-chunked-prefill.md](phase-2-tuning/p2-chunked-prefill.md).
