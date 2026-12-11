@@ -29,7 +29,7 @@ def main():
 
     header = ["Concurrency", "Completed", "Failed", "Req/s", "Output tok/s",
               "TTFT p50 (ms)", "TTFT p95 (ms)", "TPOT p50 (ms)", "TPOT p95 (ms)",
-              "E2E p50 (s)", "$ per 1M output tokens"]
+              "ITL p99 (ms)", "E2E p50 (s)", "$ per 1M output tokens"]
     lines = []
     for d in load(result_dir):
         tps = d["output_throughput"]
@@ -39,6 +39,7 @@ def main():
             f"{d['request_throughput']:.2f}", f"{tps:.1f}",
             f"{d['median_ttft_ms']:.0f}", f"{d['p95_ttft_ms']:.0f}",
             f"{d['median_tpot_ms']:.1f}", f"{d['p95_tpot_ms']:.1f}",
+            f"{d['p99_itl_ms']:.0f}" if "p99_itl_ms" in d else "n/a",
             f"{d['median_e2el_ms'] / 1000:.1f}", f"${cost:.3f}",
         ])
 

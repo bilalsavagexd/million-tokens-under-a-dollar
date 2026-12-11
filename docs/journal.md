@@ -56,3 +56,23 @@ Also noticed TTFT jumps at concurrency 4 because identical requests arrive in sy
 Accidentally terminated the instance instead of stopping it. The disk went with it, so the virtual environment, vLLM and the downloaded model are gone. The benchmark results were already in the repo, so nothing important was lost, but setting the machine up again by hand would take a while every time this happens.
 
 So I turned the setup into scripts: `scripts/setup_instance.sh` installs everything on a fresh instance in one command, and `serving/serve_t4_qwen3_8b_awq.sh` starts the server with the same settings every time and keeps its log. Next time I launch one, termination protection goes on first.
+
+### Later: prefix caching, and actually understanding it
+
+Ran my first tuning experiment: the same sweep with prefix caching off and on, where every prompt starts with the same 256 tokens. The numbers came back much better (p95 first-token wait at 32 concurrent requests went from 12.4 s to 3.0 s, cost from $0.72 to $0.55) and I couldn't explain a single one of them.
+
+So I stopped and went back to basics: what a cache is, what the KV cache stores, and why reuse only works for the start of a prompt. The part that finally clicked: every token's notes depend on all the tokens before it, so two prompts can only share work up to their first difference. Which means the order of a prompt matters. Fixed stuff first, changing stuff last.
+
+Also: it's on by default. I didn't switch on an optimisation, I switched it off to see what it does. Write-up with diagrams in [p1-prefix-caching.md](phase-2-tuning/p1-prefix-caching.md).
+
+## 2026-12-11 — the L4 arrived, and my benchmark had a bug
+
+The L4 finally launched. Two things went wrong before it served a single request: FlashInfer failed to compile its sampling kernel because the CUDA compiler in my virtual environment (13.5) didn't match PyTorch's CUDA (13.0). I pinned the compiler packages back to 13.0 and pointed `CUDA_HOME` at them, and it compiled. Also learned that this FP8 checkpoint doesn't use the L4's FP8 tensor cores in vLLM: it's block-quantized, so vLLM falls back to Marlin and does the maths in 16-bit.
+
+Then I reran the baseline to make sure every round used the same sampler setting, and saved the server log this time. That log showed something I didn't expect: a prefix cache hit rate of 30 to 45% on prompts that are pure random tokens. The cause was my sweep script. It never set a seed, so every round used seed 0 and resent prompts from earlier rounds, and vLLM served them from cache. The results looked better than the GPU really is, and two runs could differ just because of what was left in the cache.
+
+Fix: every round now gets its own seed. Lesson: when a number looks too good, check the server's view of what happened, not just the client's. Saving the server log next to the results is now part of every run.
+
+### Later: the clean L4 baseline
+
+Reran with the fixed script and checked the server log while it ran: 0.0% cache hits from start to finish. The L4 is slower than the T4 for one user (it reads twice the bytes of weights per token), nearly twice as fast at 32, saturates around 48, and costs $0.80 per million output tokens at 16 users with a 2.8 s worst-case first word. Also spotted the next problem: from 16 users up, 1 in 100 gaps between tokens is a freeze of up to 0.8 s. That's what Phase 2 part 2 is about. Write-up: [p3-l4-baseline.md](phase-1-baseline/p3-l4-baseline.md).
