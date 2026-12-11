@@ -53,7 +53,7 @@ Native FP8 was one of my reasons for picking the L4. For this model and vLLM ver
 
 ## Prediction vs reality
 
-My prediction in [part 1](p1-model-selection.md) was about 72,000 tokens of KV cache. vLLM reported **69,120**, 4% lower. The server log breaks down where the memory went:
+My prediction in [part 1](p1-model-selection.md) was about 72,000 tokens of KV cache (a 10.65 GB budget). vLLM reported **69,120**, 4% lower. The server log breaks down where the memory went:
 
 | | GiB |
 |---|---|
@@ -64,11 +64,19 @@ My prediction in [part 1](p1-model-selection.md) was about 72,000 tokens of KV c
 | − pre-recorded GPU work (CUDA graphs) | 0.60 |
 | **= KV cache** (vLLM rounds down to whole blocks) | **9.49** |
 
+Where the 0.46 GB gap between 10.65 GB predicted and 9.49 GiB (10.19 GB) measured came from:
+
+| | Predicted | Measured | Gap |
+|---|---|---|---|
+| Usable memory | 24 GB × 0.9 = 21.6 GB | 22.04 GiB × 0.9 = 19.83 GiB = 21.29 GB | 0.31 GB |
+| Weights + overhead | 9.45 + 1.5 = 10.95 GB | 9.11 + 0.53 + 0.60 = 10.24 GiB = 11.00 GB | 0.05 GB |
+| Rounding to whole cache blocks | | 9.59 GiB available, 9.49 GiB used | 0.11 GB |
+
 Check: 9.49 GiB ÷ 144 KiB per token (2 × 36 layers × 8 KV heads × 128 × 2 bytes) = **69,120 tokens**, exactly what vLLM reported. Maximum concurrency at 16,384 tokens per request: 4.22x.
 
 Two corrections for my sizing method:
 
-- **Start from the memory the GPU actually reports, not the label.** 24 GB is 22.35 GiB, and the driver keeps a little more, so vLLM sees 22.04 GiB. Using "24" overstates everything after it.
+- **Start from the memory the GPU actually reports, not the label.** vLLM sees 22.04 GiB, which is 23.67 GB: about 0.33 GB less than the "24 GB" on the label, kept by the driver. That alone explains most of the gap: usable memory was 21.3 GB, not the 21.6 GB I assumed. (Converting units doesn't lose anything by itself. 24 GB and 22.35 GiB are the same amount of memory; the trap is mixing the two in one calculation.)
 - **Overhead is about 1.1 to 1.7 GiB for an 8B model, depending on settings.** My 1.5 GB guess was in the right range. With vLLM's own sampler instead of FlashInfer's, peak activations were 1.14 GiB instead of 0.53, and the cache dropped to 65,024 tokens. Same GPU, same model, one environment variable: 4,096 tokens of difference.
 
 ## How I benchmarked
