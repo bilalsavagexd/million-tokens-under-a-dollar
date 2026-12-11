@@ -58,3 +58,11 @@ Ran my first tuning experiment: the same sweep with prefix caching off and on, w
 So I stopped and went back to basics: what a cache is, what the KV cache stores, and why reuse only works for the start of a prompt. The part that finally clicked: every token's notes depend on all the tokens before it, so two prompts can only share work up to their first difference. Which means the order of a prompt matters. Fixed stuff first, changing stuff last.
 
 Also: it's on by default. I didn't switch on an optimisation, I switched it off to see what it does. Write-up with diagrams in [p1-prefix-caching.md](phase-2-tuning/p1-prefix-caching.md).
+
+## 2026-12-11 — the L4 arrived, and my benchmark had a bug
+
+The L4 finally launched. Two things went wrong before it served a single request: FlashInfer failed to compile its sampling kernel because the CUDA compiler in my virtual environment (13.5) didn't match PyTorch's CUDA (13.0). I pinned the compiler packages back to 13.0 and pointed `CUDA_HOME` at them, and it compiled. Also learned that this FP8 checkpoint doesn't use the L4's FP8 tensor cores in vLLM: it's block-quantized, so vLLM falls back to Marlin and does the maths in 16-bit.
+
+Then I reran the baseline to make sure every round used the same sampler setting, and saved the server log this time. That log showed something I didn't expect: a prefix cache hit rate of 30 to 45% on prompts that are pure random tokens. The cause was my sweep script. It never set a seed, so every round used seed 0 and resent prompts from earlier rounds, and vLLM served them from cache. The results looked better than the GPU really is, and two runs could differ just because of what was left in the cache.
+
+Fix: every round now gets its own seed. Lesson: when a number looks too good, check the server's view of what happened, not just the client's. Saving the server log next to the results is now part of every run.

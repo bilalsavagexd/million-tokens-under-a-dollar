@@ -214,6 +214,7 @@ python3 scripts/plot_compare.py \
 - **Half the prompt shared is generous.** Real traffic might share 10% or 90%. The more is shared, the bigger the win; with nothing shared, there's no win at all.
 - **Every request shares the same prefix.** A real service might have a few different system prompts competing for cache space. With limited memory, as on the T4, some would get evicted.
 - **It's on by default.** I didn't "turn on" an optimisation; I turned it off to see what it was doing. The practical lesson is the prompt design rule, not a flag.
+- **The "caching on" run is flattered by a benchmark bug.** My sweep script used the same random seed for every round, so each round resent prompts from earlier rounds, and with caching on vLLM served those from memory too, not just the shared 256-token start. I found this later from the server log on the L4 (rolling prefix cache hit rate of 30 to 45% on prompts that were supposed to share nothing). The "off" run is unaffected, since nothing is reused with caching off, but the size of the improvement here is overstated by an amount I can't measure from these files. The script now uses a different seed per round, and I'll redo this experiment on the L4 with it.
 - **Concurrency 1 is noisy.** Only 10 requests in that round, so the p95 there is close to the slowest single request.
 - **vLLM version.** Both runs used vLLM 0.34.0 (saved next to the results). The Phase 1 baseline didn't record its version, so the 1 to 2% match with it is a sanity check, not a strict comparison.
 
