@@ -18,7 +18,16 @@ def load(result_dir):
     for path in glob.glob(os.path.join(result_dir, "*.json")):
         with open(path) as f:
             rows.append(json.load(f))
-    return sorted(rows, key=lambda d: d["max_concurrency"])
+    return sorted(rows, key=lambda d: (rate(d), d["max_concurrency"]))
+
+
+def rate(d):
+    """Average request rate for open-loop runs, inf for fixed-concurrency runs."""
+    r = d.get("request_rate", float("inf"))
+    try:
+        return float(r)
+    except (TypeError, ValueError):
+        return float("inf")
 
 
 def main():
@@ -27,14 +36,16 @@ def main():
     result_dir, price = sys.argv[1], float(sys.argv[2])
     markdown = "--markdown" in sys.argv[3:]
 
-    header = ["Concurrency", "Completed", "Failed", "Req/s", "Output tok/s",
+    rows = load(result_dir)
+    open_loop = any(rate(d) != float("inf") for d in rows)
+    header = (["Rate (req/s)"] if open_loop else []) + ["Concurrency", "Completed", "Failed", "Req/s", "Output tok/s",
               "TTFT p50 (ms)", "TTFT p95 (ms)", "TPOT p50 (ms)", "TPOT p95 (ms)",
               "ITL p99 (ms)", "E2E p50 (s)", "$ per 1M output tokens"]
     lines = []
-    for d in load(result_dir):
+    for d in rows:
         tps = d["output_throughput"]
         cost = price / (tps * 3600) * 1e6
-        lines.append([
+        lines.append(([rate(d)] if open_loop else []) + [
             d["max_concurrency"], d["completed"], d["failed"],
             f"{d['request_throughput']:.2f}", f"{tps:.1f}",
             f"{d['median_ttft_ms']:.0f}", f"{d['p95_ttft_ms']:.0f}",
