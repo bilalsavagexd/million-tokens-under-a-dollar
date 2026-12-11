@@ -66,3 +66,7 @@ The L4 finally launched. Two things went wrong before it served a single request
 Then I reran the baseline to make sure every round used the same sampler setting, and saved the server log this time. That log showed something I didn't expect: a prefix cache hit rate of 30 to 45% on prompts that are pure random tokens. The cause was my sweep script. It never set a seed, so every round used seed 0 and resent prompts from earlier rounds, and vLLM served them from cache. The results looked better than the GPU really is, and two runs could differ just because of what was left in the cache.
 
 Fix: every round now gets its own seed. Lesson: when a number looks too good, check the server's view of what happened, not just the client's. Saving the server log next to the results is now part of every run.
+
+### Later: the clean L4 baseline
+
+Reran with the fixed script and checked the server log while it ran: 0.0% cache hits from start to finish. The L4 is slower than the T4 for one user (it reads twice the bytes of weights per token), nearly twice as fast at 32, saturates around 48, and costs $0.80 per million output tokens at 16 users with a 2.8 s worst-case first word. Also spotted the next problem: from 16 users up, 1 in 100 gaps between tokens is a freeze of up to 0.8 s. That's what Phase 2 part 2 is about. Write-up: [p3-l4-baseline.md](phase-1-baseline/p3-l4-baseline.md).
