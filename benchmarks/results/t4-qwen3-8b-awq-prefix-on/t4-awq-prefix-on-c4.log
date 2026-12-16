@@ -1,0 +1,46 @@
+W1204 13:57:15.947000 8021 torch/_opaque_base.py:6] torch._opaque_base is deprecated, use torch._custom_class_base instead
+W1204 13:57:15.947000 8021 torch/_library/opaque_object.py:288] register_opaque_type is deprecated, use register_custom_class instead
+W1204 13:57:15.948000 8021 torch/_library/opaque_object.py:211] typ='value' is deprecated, use typ='constant' instead
+Namespace(subparser='bench', bench_type='serve', dispatch_function=<function BenchmarkServingSubcommand.cmd at 0x71e7d868e480>, trust_remote_code=False, seed=0, num_prompts=100, dataset_name='random', no_stream=False, dataset_path=None, no_oversample=False, skip_chat_template=False, enable_multimodal_chat=False, disable_shuffle=False, custom_output_len=256, custom_ensure_client_side_data=False, spec_bench_output_len=256, spec_bench_category=None, sharegpt_output_len=None, timed_trace_chunk_hash_size=16, timed_trace_sec_multiplier=1, timed_trace_label_timestamp='timestamp', timed_trace_label_input_length='input_length', timed_trace_label_output_length='output_length', timed_trace_label_hash_ids='hash_ids', blazedit_min_distance=0.0, blazedit_max_distance=1.0, asr_max_audio_len_sec=inf, asr_min_audio_len_sec=0.0, random_input_len=256, random_output_len=256, random_range_ratio='0.0', random_prefix_len=256, random_batch_size=1, no_reranker=False, random_mm_base_items_per_request=1, random_mm_num_mm_items_range_ratio=0.0, random_mm_limit_mm_per_prompt={'image': 255, 'video': 1}, random_mm_bucket_config={(256, 256, 1): 0.5, (720, 1280, 1): 0.5, (720, 1280, 16): 0.0}, hf_subset=None, hf_split=None, hf_name=None, hf_output_len=None, bfcl_categories=None, prefix_repetition_prefix_len=256, prefix_repetition_suffix_len=256, prefix_repetition_num_prefixes=10, prefix_repetition_output_len=128, speed_bench_dataset_subset='qualitative', speed_bench_output_len=4096, speed_bench_category=None, label=None, backend='openai', base_url='http://127.0.0.1:8000', host='127.0.0.1', port=8000, endpoint='/v1/completions', header=None, max_concurrency=4, model='Qwen/Qwen3-8B-AWQ', input_len=None, output_len=None, tokenizer=None, tokenizer_mode='auto', use_beam_search=False, logprobs=None, request_rate=inf, burstiness=1.0, probe_request_rate=0.0, disable_tqdm=False, num_warmups=0, profile=False, save_result=True, save_detailed=False, append_result=False, metadata=None, result_dir='/home/ubuntu/results/prefix-on', result_filename='t4-awq-prefix-on-c4.json', ignore_eos=True, self_timed=None, percentile_metrics='ttft,tpot,e2el', metric_percentiles='50,95,99', goodput=None, request_id_prefix='bench-00419663-', top_p=None, top_k=None, min_p=None, temperature=None, frequency_penalty=None, presence_penalty=None, repetition_penalty=None, served_model_name=None, lora_modules=None, lora_assignment='random', ramp_up_strategy=None, ramp_up_start_rps=None, ramp_up_end_rps=None, ready_check_timeout_sec=0, chat_template_kwargs=None, extra_body=None, skip_tokenizer_init=False, insecure=False, plot_timeline=False, timeline_itl_thresholds='25,50', plot_dataset_stats=False, log_config_file=None, logging_config=LoggingConfig(log_level='INFO', formatter='text', configure_logging=True, pylogging_config_file=None))
+Fetching 10 files:   0%|          | 0/10 [00:00<?, ?it/s]Fetching 10 files: 100%|██████████| 10/10 [00:00<00:00, 1581.15it/s]
+(MainProcess pid=8021) INFO 12-04 13:57:26 [utils.py:88] Sampling input_len from [256, 256] and output_len from [256, 256]
+WARNING: vllm bench serve no longer sets temperature==0 (greedy) in requests by default. The default will be determined on the server side and can be model/API specific. For the old behavior, include --temperature=0.
+Starting initial single prompt test run...
+Skipping endpoint ready check.
+Starting main benchmark run...
+Traffic request rate: inf
+Burstiness factor: 1.0 (Poisson process)
+Maximum request concurrency: 4
+  0%|          | 0/100 [00:00<?, ?it/s]  1%|          | 1/100 [00:09<15:05,  9.14s/it]  5%|▌         | 5/100 [00:18<05:11,  3.28s/it]  9%|▉         | 9/100 [00:27<04:07,  2.72s/it] 13%|█▎        | 13/100 [00:36<03:38,  2.52s/it] 17%|█▋        | 17/100 [00:45<03:20,  2.42s/it] 21%|██        | 21/100 [00:54<03:06,  2.36s/it] 25%|██▌       | 25/100 [01:03<02:54,  2.33s/it] 29%|██▉       | 29/100 [01:12<02:43,  2.31s/it] 33%|███▎      | 33/100 [01:21<02:33,  2.29s/it] 37%|███▋      | 37/100 [01:30<02:23,  2.28s/it] 41%|████      | 41/100 [01:39<02:14,  2.28s/it] 45%|████▌     | 45/100 [01:48<02:05,  2.27s/it] 49%|████▉     | 49/100 [01:57<01:55,  2.27s/it] 53%|█████▎    | 53/100 [02:06<01:46,  2.27s/it] 57%|█████▋    | 57/100 [02:15<01:37,  2.27s/it] 61%|██████    | 61/100 [02:24<01:28,  2.27s/it] 65%|██████▌   | 65/100 [02:33<01:19,  2.27s/it] 69%|██████▉   | 69/100 [02:42<01:10,  2.27s/it] 73%|███████▎  | 73/100 [02:52<01:01,  2.27s/it] 77%|███████▋  | 77/100 [03:01<00:52,  2.27s/it] 81%|████████  | 81/100 [03:10<00:43,  2.27s/it] 85%|████████▌ | 85/100 [03:19<00:33,  2.27s/it] 89%|████████▉ | 89/100 [03:28<00:24,  2.27s/it] 93%|█████████▎| 93/100 [03:37<00:15,  2.27s/it] 97%|█████████▋| 97/100 [03:46<00:06,  2.27s/it]100%|██████████| 100/100 [03:46<00:00,  2.26s/it]
+tip: install termplotlib and gnuplot to plot the metrics
+============ Serving Benchmark Result ============
+Successful requests:                     100       
+Failed requests:                         0         
+Maximum request concurrency:             4         
+Benchmark duration (s):                  226.48    
+Total input tokens:                      51200     
+Total generated tokens:                  25600     
+Request throughput (req/s):              0.44      
+Output token throughput (tok/s):         113.03    
+Peak output token throughput (tok/s):    132.00    
+Peak concurrent requests:                8.00      
+Total token throughput (tok/s):          339.10    
+---------------Time to First Token----------------
+Mean TTFT (ms):                          763.89    
+Median TTFT (ms):                        921.94    
+P50 TTFT (ms):                           921.94    
+P95 TTFT (ms):                           927.01    
+P99 TTFT (ms):                           1090.07   
+-----Time per Output Token (excl. 1st token)------
+Mean TPOT (ms):                          32.53     
+Median TPOT (ms):                        31.92     
+P50 TPOT (ms):                           31.92     
+P95 TPOT (ms):                           34.52     
+P99 TPOT (ms):                           34.55     
+----------------End-to-end Latency----------------
+Mean E2EL (ms):                          9058.57   
+Median E2EL (ms):                        9058.69   
+P50 E2EL (ms):                           9058.69   
+P95 E2EL (ms):                           9072.45   
+P99 E2EL (ms):                           9173.69   
+==================================================
