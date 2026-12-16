@@ -14,7 +14,7 @@
 2. Does it make new people wait longer for their first word?
 3. Does it make the GPU slower or more expensive overall?
 
-(I planned this on the T4. The L4 came through first, so it ran there.)
+So basically, the goal is to ensure that new users come in and the old users aren't affected to much from them coming.
 
 ## The idea, simply
 
