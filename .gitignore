@@ -221,3 +221,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Benchmark and server logs are evidence for the results: keep them.
+!benchmarks/results/**/*.log
