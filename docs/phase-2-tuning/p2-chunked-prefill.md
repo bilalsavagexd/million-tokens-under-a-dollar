@@ -37,12 +37,6 @@ A new user arrives with a long prompt. If the GPU reads all of it in one round, 
 3. **Fill the leftover with new prompts.** If a prompt doesn't fit, the part that fits is read now and the rest next round (this is called *chunked prefill*).
 4. **Run the round**, then start again. The rounds never stop: finished users leave, new ones join.
 
-### Watch it happen
-
-![Animation: four users getting answers while a new user's 12-token prompt is read, first with a limit of 8 tokens per round, then 16](images/chunked-prefill.gif)
-
-[Full-quality MP4](images/chunked-prefill.mp4). The animation is drawn by [`scripts/diagrams/chunked_prefill_video.py`](../../scripts/diagrams/chunked_prefill_video.py).
-
 ### The same example in numbers
 
 4 users are getting answers and a new user arrives with a 12-token prompt. Pretend each token takes 1 ms, so a round lasts as many ms as it has tokens.
@@ -66,6 +60,8 @@ The writers get a word every 8 ms, smoothly. The new user's first word comes at 
 The new user's first word comes sooner, at 16 ms. But the writers waited 16 ms for that word: their answers froze.
 
 ![Summary: the same work with a limit of 8 and of 16, drawn as rounds on a timeline](images/chunked-prefill-summary.png)
+
+Drawn by [`scripts/diagrams/chunked_prefill_diagram.py`](../../scripts/diagrams/chunked_prefill_diagram.py).
 
 ### The trade-off
 
