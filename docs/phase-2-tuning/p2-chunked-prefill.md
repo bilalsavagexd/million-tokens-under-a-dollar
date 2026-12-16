@@ -4,7 +4,15 @@
 
 ## Goal
 
-Find out how the per-step token limit trades the wait for a new user's first word against smooth streaming for everyone who's already getting an answer, and what it does to throughput and cost. The [L4 baseline](../phase-1-baseline/p3-l4-baseline.md) showed the problem this should fix: from 16 users up, 1 in 100 gaps between tokens is a freeze of up to 0.8 s.
+**The problem:** in the [L4 baseline](../phase-1-baseline/p3-l4-baseline.md), once 16 or more people were using the model, their answers sometimes froze for up to 0.8 s mid-sentence. That happens when the GPU stops to read a new person's question.
+
+**The setting I'm testing:** `--max-num-batched-tokens`, how many tokens the GPU handles in one step.
+
+**What I want to find out:**
+
+1. Does a smaller limit stop the freezes?
+2. Does it make new people wait longer for their first word?
+3. Does it make the GPU slower or more expensive overall?
 
 (I planned this on the T4. The L4 came through first, so it ran there.)
 
