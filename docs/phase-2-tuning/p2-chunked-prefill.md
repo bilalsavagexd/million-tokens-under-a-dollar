@@ -1,6 +1,8 @@
 # Phase 2, part 2: how much work fits in one step (`--max-num-batched-tokens`)
 
-**Short answer (so far):** on the L4, a limit of 512 halves the typical wait for the first word and caps stream freezes at about 0.25 s (from 0.8 s with the default 2048), for 1 to 3% less throughput. The price is more frequent small bumps in the stream. The 8192 result looked even better for freezes, but that turned out to be an artefact of how my benchmark sends requests, so the final verdict waits for a more realistic test.
+**Short answer:** with realistic traffic on the L4, the default limit of 2048 is the best all-rounder. A limit of 512 gives the smoothest streams (the worst gaps between words drop from 380 to 257 ms at 1.8 requests per second), but new users wait about 50 ms longer for their first word and the stream has small bumps more often. 8192 has no upside: same first-word wait as 2048, bigger freezes as traffic grows. Throughput and cost are the same for all three.
+
+An earlier test made 512 look twice as fast to the first word and 8192 look freeze-free. Both turned out to come from how that test sent requests, not from the setting. That was the most useful lesson here.
 
 ## Goal
 
@@ -162,7 +164,7 @@ At 32 concurrent users (16 and 48 show the same pattern):
 
 </details>
 
-## Reading the numbers
+## Reading the numbers (fixed-concurrency test)
 
 ### 512 against 2048: fewer big freezes, more small bumps
 
@@ -195,31 +197,100 @@ That's how this benchmark works: it keeps N users busy, every request is the sam
 
 The limit even changes the traffic: small limits stagger when requests finish, which breaks up the waves; 8192 keeps them locked together. Real users don't arrive in waves, so with real traffic a big 8192 round would land while other people are mid-answer. **A fixed-concurrency test with identical requests can't judge this setting fairly.** The 512 against 2048 comparison is still informative, but the 8192 "win" says more about the benchmark than the setting.
 
-### Memory: the default had the biggest cache
+## The realistic test
 
-| Limit | Peak working memory | KV cache |
+The fixed-concurrency test couldn't judge 8192 fairly, so I ran all three limits again with [`scripts/bench_rate.sh`](../../scripts/bench_rate.sh). Requests arrive at random times (like independent users) at an average of 1.0, 1.4 and 1.8 per second, and lengths vary by ±50%: 256 to 768 tokens in, 128 to 384 out. 300 requests per rate, a fresh server per limit, the same seeds for every limit.
+
+```bash
+serving/serve_l4_qwen3_8b_fp8.sh ~/results/rate-512 --max-num-batched-tokens 512
+scripts/bench_rate.sh Qwen/Qwen3-8B-FP8 l4-mnbt512 ~/results/rate-512
+```
+
+All 2,700 requests succeeded, the prefix cache hit rate stayed at 0.0%, and at most one request ever had to wait in the queue. 1.8 requests per second is close to what the L4 can handle (about 1.9 at its saturation point), with about 60 requests in flight at the peak.
+
+### My predictions before running it
+
+| | Me | Claude |
 |---|---|---|
-| 512 | 1.16 GiB | 65,024 tokens |
-| 2048 | 0.53 GiB | 69,120 tokens |
-| 8192 | 1.28 GiB | 64,000 tokens |
+| Biggest freezes (p99 gap) | 8192: "it reads all the requests at once while others wait" | 8192, but only clearly at high traffic. At 1.0 per second, 2048 and 8192 should look the same, because rounds rarely reach either limit |
+| Fastest typical first word | 8192: "a new request gets read quickly" | Bigger limits at low traffic (no splitting); 512 might win at 1.8 when prompts queue up |
 
-8192 leaving less room than 2048 fits the prediction. 512 leaving less room than 2048 doesn't, and I can't explain it yet. One clue: the logs for 512 and 8192 say `Chunked prefill is enabled with max_num_batched_tokens=...` and the 2048 log doesn't, as if vLLM treats the default differently. It doesn't matter for these tests (even 64,000 tokens fits 48 users of 768 tokens), so it's an open question for now.
+### Results
+
+![Median and p95 time to first token, and p99 gap between tokens, for limits 512, 2048 and 8192 at 1.0, 1.4 and 1.8 requests per second](images/mnbt-open-loop.png)
+
+| Rate | Limit | TTFT p50 | TTFT p95 | TPOT p50 | ITL p95 | ITL p99 | Output tok/s | $ per 1M |
+|---|---|---|---|---|---|---|---|---|
+| 1.0/s | 512 | 347 ms | 646 ms | 48.8 ms | 145 ms | **221 ms** | 253 | $0.88 |
+| | 2048 | **318 ms** | **595 ms** | 48.9 ms | 47 ms | 287 ms | 253 | $0.88 |
+| | 8192 | 323 ms | 622 ms | 49.1 ms | 47 ms | 289 ms | 253 | $0.88 |
+| 1.4/s | 512 | 391 ms | 778 ms | 59.7 ms | 217 ms | **237 ms** | 339 | $0.66 |
+| | 2048 | **353 ms** | **723 ms** | 60.1 ms | 210 ms | 318 ms | 339 | $0.66 |
+| | 8192 | 362 ms | 763 ms | 60.6 ms | 204 ms | 328 ms | 339 | $0.66 |
+| 1.8/s | 512 | 454 ms | 1,059 ms | 78.5 ms | 240 ms | **257 ms** | 434 | $0.52 |
+| | 2048 | **401 ms** | **898 ms** | 77.3 ms | 281 ms | 380 ms | 435 | $0.51 |
+| | 8192 | 410 ms | 916 ms | 78.2 ms | 286 ms | 427 ms | 435 | $0.51 |
+
+Raw results: [`l4-mnbt-512-open-loop`](../../benchmarks/results/l4-mnbt-512-open-loop/), [`l4-mnbt-2048-open-loop`](../../benchmarks/results/l4-mnbt-2048-open-loop/), [`l4-mnbt-8192-open-loop`](../../benchmarks/results/l4-mnbt-8192-open-loop/).
+
+Throughput and cost are identical across limits because in this test the traffic decides how much work there is, not the GPU. The cost column is the cost at that level of traffic, idle time included, so it's not comparable with the fixed-concurrency numbers, which keep the GPU as busy as possible.
+
+### What the realistic test shows
+
+**Freezes grow with the limit, and the gap grows with traffic.** At 1.0 per second, 2048 and 8192 are the same (287 and 289 ms), because new prompts mostly arrive one at a time and a round rarely holds more than one prompt. At 1.8 per second, prompts pile up while the GPU is busy, 8192 can pack more of them into one round, and its worst gaps are 12% longer than 2048's (427 against 380 ms). 512 has the smallest worst-case gaps at every rate.
+
+**But 512 bumps more often.** Its p95 gap at 1.0 per second is 145 ms against 47 ms for the others: 1 in 20 gaps is a small bump, because most prompts (256 to 768 tokens) don't fit in one 512-token round alongside everyone already writing.
+
+**For the first word, 2048 wins and 512 loses.** 512 is 7 to 13% slower at the median and 18% slower at p95 when traffic is high. With random arrivals, prompts rarely queue behind each other, so splitting a prompt over two rounds just adds a round of waiting. The "512 halves the first-word wait" result from the fixed-concurrency test came from its waves of 16 to 48 prompts arriving together.
+
+**8192 gives nothing back.** Its first word is about as fast as 2048's, and its freezes are bigger. There's no traffic level in this test where it's the best choice.
+
+**The differences are much smaller than the first test suggested.** Worst-case freezes range 221 to 427 ms here, against 234 to 792 ms in the fixed-concurrency test. Real traffic doesn't produce those synchronised waves.
+
+### Which limit to use
+
+It depends on what the product needs, so I picked two example targets (SLOs) and checked which limit meets them at the highest traffic:
+
+| Target | 512 | 2048 | 8192 |
+|---|---|---|---|
+| Chatbot: p99 gap under 300 ms and p95 first word under 1 s | ✅ up to 1.4/s (p95 first word 1.06 s at 1.8) | ✅ at 1.0/s only (p99 gap 318 ms at 1.4) | ✅ at 1.0/s only |
+| General API: p95 first word under 1 s | ✅ up to 1.4/s | ✅ up to 1.8/s | ✅ up to 1.8/s |
+
+- **Default choice: keep 2048.** Fastest first word, no worse throughput, freezes still under 0.4 s.
+- **If stutter matters most** (voice, chat): 512, accepting a slightly slower first word and more frequent small bumps.
+- **Never 8192 for this workload.**
+
+I'm keeping 2048 for the rest of Phase 2.
+
+### Memory, measured again
+
+| Limit | Peak working memory (first test → realistic test) | KV cache (first test → realistic test) |
+|---|---|---|
+| 512 | 1.16 → 0.52 GiB | 65,024 → 69,632 tokens |
+| 2048 | 0.53 → 0.53 GiB | 69,120 → 69,120 tokens |
+| 8192 | 1.28 → 0.74 GiB | 64,000 → 65,536 tokens |
+
+In the first test, 512 strangely left less cache than 2048. Measured again with freshly started servers, the pattern is what I predicted: a bigger limit sets aside more working memory, so less is left for the cache (69,632, then 69,120, then 65,536 tokens). The first test's 512 and 8192 servers measured 0.5 to 0.6 GiB more working memory than this time. My guess is that GPU memory hadn't been fully freed after I killed an old server just before, but I can't confirm that. Lesson: vLLM's startup memory measurement can vary between runs, so check a surprising number twice before explaining it.
 
 ## Scorecard
 
-| Prediction | Result |
-|---|---|
-| 512 makes the first word slower | Wrong for the typical user (2x faster); about right for the slowest 5% |
-| Bigger limit, bigger freezes | Right for 2048 against 512. 8192 looked freeze-free, but only because of the lockstep benchmark |
-| Bigger limit, more work per hour | Right, but tiny: 1 to 3% |
-| Bigger limit, less KV cache | Right for 8192, wrong for 512 (unexplained) |
+| Prediction | Fixed-concurrency test | Realistic test |
+|---|---|---|
+| 512 makes the first word slower | Wrong: 2x faster for the typical user (an artefact of the waves) | **Right:** 7 to 18% slower |
+| Bigger limit, bigger freezes | Right for 2048 against 512; 8192 looked freeze-free (artefact) | **Right**, and the gap grows with traffic |
+| Bigger limit, more work per hour | Right, but tiny: 1 to 3% | Can't tell here: the traffic sets the work |
+| Bigger limit, less KV cache | Mixed (512 was odd) | **Right**, after measuring again |
+| Mine: 8192 gives the fastest first word | | Close: 2048 is fastest, 8192 is 1 to 3% behind |
+| Mine: 8192 gives the biggest freezes | | **Right** at 1.4 and 1.8 per second |
+
+My first-principles predictions were right more often than the first test suggested. What fooled me twice was the test, not the theory.
 
 ## Limitations
 
-- One run per setting. Run-to-run noise on this machine has been about 1%.
-- Identical requests at fixed concurrency create the lockstep waves described above.
+- One run per setting. Run-to-run noise on this machine has been about 1% for throughput; the tail numbers (p95, p99) are noisier, especially with only 300 requests per rate.
+- The fixed-concurrency test's waves are described above. The realistic test fixes that, but real prompts would have a wider spread of lengths than ±50%.
 - Random tokens, so nothing here is about answer quality.
 
 ## Next
 
-Run the same three limits with [`scripts/bench_rate.sh`](../../scripts/bench_rate.sh): requests arrive at random times at a set average rate (1.0, 1.4 and 1.8 per second) and lengths vary by ±50%, so requests overlap the way real traffic does. That should show whether 8192 really freezes the stream and whether 512's first-word advantage survives.
+Phase 2, part 3: 4-bit weights (AWQ) against FP8 on the L4. The L4 baseline showed that with few users, speed depends on how many bytes of weights the GPU has to read for every token. 4-bit weights are half the size of FP8, so they should be faster at low traffic, if the quality holds up.

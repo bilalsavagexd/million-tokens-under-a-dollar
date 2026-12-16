@@ -82,3 +82,9 @@ Reran with the fixed script and checked the server log while it ran: 0.0% cache 
 Tested the per-step token limit at 512, 2048 and 8192 on the L4. 512 cut the worst stream freezes from 0.8 s to 0.25 s and, to my surprise, halved the typical wait for the first word, for 1 to 3% less throughput. Reading prompts one after another gets most people started sooner than reading them all together.
 
 8192 looked perfect for freezes, and that was the benchmark: identical requests at fixed concurrency all finish together and arrive together, so the big round happened while nobody was streaming. Real users don't arrive in waves. Added an open-loop benchmark (random arrivals, varied lengths) to test it properly. Write-up: [p2-chunked-prefill.md](phase-2-tuning/p2-chunked-prefill.md).
+
+## 2026-12-16 — the realistic test
+
+Couldn't start the L4 in its usual zone, so I made an image of it to move it if needed (the first snapshot took over 30 minutes), then it started after all. Ran the per-step token limit again with random arrivals and varied lengths. This time the theory held: 512 has the smallest freezes but a slower first word, 8192 the biggest freezes as traffic grows, and 2048 is the best all-rounder. The surprises from the first test were the test's synchronised waves, not the setting. Also found the "512 leaves less memory" puzzle doesn't reproduce: vLLM's startup memory measurement varied between runs.
+
+Spent a while on what the KV cache actually holds: for every token, the model keeps its keys and values from all 36 layers, 73,728 numbers, 144 KiB at 2 bytes each, so it never has to re-read the prompt. "Hello I am Bilal" is 5 tokens (`Hello`, ` I`, ` am`, ` Bil`, `al`), about 720 KiB of cache.
