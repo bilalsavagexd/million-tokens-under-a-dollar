@@ -5,13 +5,13 @@ data "aws_vpc" "default" {
   default = true
 }
 
-# Only the zones that offer this instance type at all.
+# Only the zones that offer at least one of these instance types.
 data "aws_ec2_instance_type_offerings" "gpu" {
   location_type = "availability-zone"
 
   filter {
     name   = "instance-type"
-    values = [var.instance_type]
+    values = var.instance_types
   }
 }
 
@@ -28,7 +28,7 @@ data "aws_subnets" "gpu" {
 
   filter {
     name   = "availability-zone"
-    values = data.aws_ec2_instance_type_offerings.gpu.locations
+    values = distinct(data.aws_ec2_instance_type_offerings.gpu.locations)
   }
 }
 
@@ -61,7 +61,7 @@ resource "aws_vpc_security_group_egress_rule" "all" {
 resource "aws_launch_template" "gpu" {
   name                   = "mtud-gpu"
   image_id               = var.ami_id
-  instance_type          = var.instance_type
+  instance_type          = var.instance_types[0]
   key_name               = var.key_name
   vpc_security_group_ids = [aws_security_group.gpu.id]
   update_default_version = true
@@ -84,9 +84,9 @@ resource "aws_launch_template" "gpu" {
 }
 
 # ---------------------------------------------------------------- 0 or 1 GPU
-# An Auto Scaling Group of size 0 or 1. Given subnets in several zones, AWS
-# tries another zone when one has no L4 capacity, which a plain aws_instance
-# can't do.
+# An Auto Scaling Group of size 0 or 1. Given subnets in several zones and a
+# list of instance types, AWS tries other zones and other types when one has
+# no capacity, which a plain aws_instance can't do.
 resource "aws_autoscaling_group" "gpu" {
   name                = "mtud-gpu"
   min_size            = 0
@@ -108,9 +108,27 @@ resource "aws_autoscaling_group" "gpu" {
   wait_for_capacity_timeout        = "15m"
   ignore_failed_scaling_activities = true
 
-  launch_template {
-    id      = aws_launch_template.gpu.id
-    version = aws_launch_template.gpu.latest_version
+  # Try the instance types in the order given ("prioritized").
+  mixed_instances_policy {
+    instances_distribution {
+      on_demand_allocation_strategy            = "prioritized"
+      on_demand_base_capacity                  = 0
+      on_demand_percentage_above_base_capacity = 100
+    }
+
+    launch_template {
+      launch_template_specification {
+        launch_template_id = aws_launch_template.gpu.id
+        version            = aws_launch_template.gpu.latest_version
+      }
+
+      dynamic "override" {
+        for_each = var.instance_types
+        content {
+          instance_type = override.value
+        }
+      }
+    }
   }
 
   # A new launch template version replaces a running instance with one built

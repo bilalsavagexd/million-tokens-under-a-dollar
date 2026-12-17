@@ -1,8 +1,10 @@
 # GPU instance as code
 
-One L4 GPU instance (g6.xlarge) in an Auto Scaling Group of size 0 or 1, launched from the `l4-vllm-ready` image, with SSH from one IP only.
+One GPU instance in an Auto Scaling Group of size 0 or 1, launched from the `l4-vllm-ready` image, with SSH from one IP only.
 
-Why an Auto Scaling Group for a single machine: given subnets in several availability zones, AWS tries another zone when one has no L4 capacity. A plain instance is stuck in the zone it was created in.
+Why an Auto Scaling Group for a single machine: GPUs are often sold out. Given subnets in several availability zones and a list of instance types, the group tries other zones and then other types until one launches. A plain instance is stuck with the zone and type it was created with.
+
+By default it prefers `g6.xlarge` (NVIDIA L4, the benchmark machine) and falls back to `g5.xlarge` (NVIDIA A10G, also 24 GB). Change the list with `instance_types` in `terraform.tfvars`. If a run is meant to be compared with earlier L4 results, use `instance_types = ["g6.xlarge"]` so it can only be an L4.
 
 ## Files
 
