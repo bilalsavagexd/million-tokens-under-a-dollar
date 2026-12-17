@@ -12,5 +12,5 @@ output "ssh_command" {
 
 output "availability_zones" {
   description = "Zones the group can launch in (those offering this instance type)."
-  value       = data.aws_ec2_instance_type_offerings.gpu.locations
+  value       = sort(data.aws_ec2_instance_type_offerings.gpu.locations)
 }
