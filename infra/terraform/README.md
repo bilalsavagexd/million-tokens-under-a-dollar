@@ -31,7 +31,7 @@ terraform plan    # shows what will change, changes nothing
 terraform apply   # makes the change, asks for "yes" first
 ```
 
-It returns when the instance is running (up to 15 minutes if AWS has to try several zones) and prints the SSH command.
+It returns when the instance is running (up to 15 minutes if AWS has to try several zones) and prints the SSH command. On the instance, start vLLM with [`serving/serve.sh`](../../serving/serve.sh): it checks which GPU it landed on and picks a model that fits.
 
 End a session: copy anything you need off the instance, set `gpu_count = 0`, `terraform apply`. **The instance is terminated, not stopped,** and its disk is deleted. Software and the model live in the image, and results go to GitHub, so nothing important should be on it.
 
