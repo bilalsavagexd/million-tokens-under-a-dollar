@@ -95,9 +95,18 @@ resource "aws_autoscaling_group" "gpu" {
   vpc_zone_identifier = data.aws_subnets.gpu.ids
   health_check_type   = "EC2"
 
+  # If a zone has no capacity, launch in another one instead of retrying the
+  # same zone (this is also AWS's default; set here so it's visible).
+  availability_zone_distribution {
+    capacity_distribution_strategy = "balanced-best-effort"
+  }
+
   # Wait (up to 15 min) for the instance to be running before apply returns,
-  # so the outputs below can show its address.
-  wait_for_capacity_timeout = "15m"
+  # so the outputs below can show its address. A failed launch in one zone is
+  # expected with scarce GPUs, so don't stop waiting at the first one: the
+  # group goes on to try the other zones.
+  wait_for_capacity_timeout        = "15m"
+  ignore_failed_scaling_activities = true
 
   launch_template {
     id      = aws_launch_template.gpu.id
