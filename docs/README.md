@@ -10,6 +10,7 @@ Each phase has its own folder. Inside, files are numbered `p1`, `p2` and so on, 
 | | [p3: the L4 baseline](phase-1-baseline/p3-l4-baseline.md) | Same benchmark on an L4: memory prediction, FP8 fallback, why one user is slower, saturation at 48, a benchmark bug I found and fixed |
 | [Phase 2: tuning](phase-2-tuning/) | [p1: prefix caching](phase-2-tuning/p1-prefix-caching.md) | What a cache is, how vLLM reuses a shared prompt start, why prompt order matters, before and after numbers |
 | | [p2: per-step token limit](phase-2-tuning/p2-chunked-prefill.md) | How vLLM splits each step between users, and what 512, 2048 and 8192 tokens per step do to first-word wait and freezes on the L4, with fixed and realistic traffic |
+| | [p3: summary](phase-2-tuning/p3-summary.md) | What I tested and kept, what I skipped, the two benchmark flaws I found, and advice for tuning vLLM |
 
 Also here:
 

@@ -17,7 +17,7 @@ This project answers that with real measurements. It takes an open 8B model, ser
 
 T4: `Qwen/Qwen3-8B-AWQ` at $0.526/hour. L4: `Qwen/Qwen3-8B-FP8` at $0.8048/hour. Both 512 input and 256 output tokens per request. The L4 is slower than the T4 for a single user (it reads twice the bytes of weights per token) but nearly twice as fast under load, and saturates around 48 concurrent requests instead of 16. Details: [T4 baseline](docs/phase-1-baseline/p2-serving-and-benchmark.md), [L4 baseline](docs/phase-1-baseline/p3-l4-baseline.md).
 
-Phase 2 tuning results are being redone on the L4. The first prefix caching experiment (on the T4) is [written up](docs/phase-2-tuning/p1-prefix-caching.md), but its "caching on" numbers were flattered by a benchmark bug I found later, so they're not in this table.
+**After tuning (Phase 2):** vLLM's defaults were already close to right for this workload, so the L4 numbers above stand. A shared system prompt with prefix caching (on by default) cut the worst first-word waits by up to 76% in my test, and a per-step token limit of 512 makes streaming smoother at the cost of a slightly slower first word. [Phase 2 summary](docs/phase-2-tuning/p3-summary.md).
 
 **How to read the cost:** $0.99 at 8 concurrent requests means that with 8 users keeping the server busy, it takes about 1.9 hours to generate a million output tokens (about 3,900 requests, 3 million tokens in and out), and 1.9 hours of the GPU costs about $0.99. It assumes the server is never idle. [Worked example](docs/phase-1-baseline/p2-serving-and-benchmark.md#how-to-read-the-cost-numbers).
 
@@ -29,7 +29,7 @@ Raw results for every number: [`benchmarks/results/`](benchmarks/results/).
 |---|---|---|
 | 0. Setup | Repo, structure, cost guardrails | done |
 | 1. Baseline | Pick a model by sizing math, serve it with vLLM, measure TTFT, TPOT, throughput and cost per million tokens | done ([model choice](docs/phase-1-baseline/p1-model-selection.md), [T4](docs/phase-1-baseline/p2-serving-and-benchmark.md), [L4](docs/phase-1-baseline/p3-l4-baseline.md)) |
-| 2. Tuning | Batching limits, prefix caching, FP8 and 4-bit quantization, context limits; before and after for each | in progress: [prefix caching](docs/phase-2-tuning/p1-prefix-caching.md) done |
+| 2. Tuning | Batching limits, prefix caching, FP8 and 4-bit quantization, context limits; before and after for each | done ([prefix caching](docs/phase-2-tuning/p1-prefix-caching.md), [per-step token limit](docs/phase-2-tuning/p2-chunked-prefill.md), [summary](docs/phase-2-tuning/p3-summary.md)); quantization and FP8 KV cache left as follow-ups |
 | 3. Infrastructure as code and observability | Terraform for the GPU instance; Prometheus and Grafana for vLLM and GPU metrics | not started |
 | 4. Kubernetes | NVIDIA GPU Operator, vLLM Deployment, rate-limited gateway, KEDA autoscaling on queue depth, failure testing | not started |
 | 5. Write-up | Architecture diagram, results, lessons learned | not started |

@@ -88,3 +88,7 @@ Tested the per-step token limit at 512, 2048 and 8192 on the L4. 512 cut the wor
 Couldn't start the L4 in its usual zone, so I made an image of it to move it if needed (the first snapshot took over 30 minutes), then it started after all. Ran the per-step token limit again with random arrivals and varied lengths. This time the theory held: 512 has the smallest freezes but a slower first word, 8192 the biggest freezes as traffic grows, and 2048 is the best all-rounder. The surprises from the first test were the test's synchronised waves, not the setting. Also found the "512 leaves less memory" puzzle doesn't reproduce: vLLM's startup memory measurement varied between runs.
 
 Spent a while on what the KV cache actually holds: for every token, the model keeps its keys and values from all 36 layers, 73,728 numbers, 144 KiB at 2 bytes each, so it never has to re-read the prompt. "Hello I am Bilal" is 5 tokens (`Hello`, ` I`, ` am`, ` Bil`, `al`), about 720 KiB of cache.
+
+## 2026-12-17 — wrapping up Phase 2
+
+Decided to skip the 4-bit and FP8 KV cache experiments for now and close Phase 2. Honest summary: the defaults were already right for this workload, and most of the work was making the benchmark trustworthy. Two flaws found and fixed (repeated prompts, lockstep requests), and the habit of saving and reading the server log with every run. Write-up: [p3-summary.md](phase-2-tuning/p3-summary.md). Next: Phase 3, Terraform and monitoring.
