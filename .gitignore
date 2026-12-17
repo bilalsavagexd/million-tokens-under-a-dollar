@@ -224,3 +224,10 @@ __marimo__/
 
 # Benchmark and server logs are evidence for the results: keep them.
 !benchmarks/results/**/*.log
+
+# Terraform: local working files, state and personal settings
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+terraform.tfvars
