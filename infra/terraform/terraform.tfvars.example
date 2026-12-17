@@ -1,0 +1,4 @@
+# Copy to terraform.tfvars (which git ignores) and fill in.
+ami_id    = "ami-0123456789abcdef0" # l4-vllm-ready, from EC2 > Images > AMIs
+ssh_cidr  = "203.0.113.7/32"        # your public IP + /32
+gpu_count = 0                       # 1 to start a session, 0 to end it
