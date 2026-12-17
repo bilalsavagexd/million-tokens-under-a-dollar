@@ -9,10 +9,23 @@ variable "ami_id" {
   type        = string
 }
 
-variable "instance_type" {
-  description = "GPU instance type. g6.xlarge = 1x NVIDIA L4, 4 vCPUs, 16 GiB RAM."
-  type        = string
-  default     = "g6.xlarge"
+variable "instance_types" {
+  description = <<-EOT
+    Instance types to try, in order of preference. All need one 24 GB GPU and
+    vLLM works on each. If the first has no capacity in any zone, the group
+    tries the next. Keep them within your GPU vCPU quota (g6.xlarge and
+    g5.xlarge use 4 vCPUs, g6.2xlarge 8).
+      g6.xlarge : 1x NVIDIA L4,   4 vCPUs, 16 GiB RAM, ~$0.80/h (the benchmark machine)
+      g5.xlarge : 1x NVIDIA A10G, 4 vCPUs, 16 GiB RAM, ~$1.01/h
+      g6.2xlarge: 1x NVIDIA L4,   8 vCPUs, 32 GiB RAM, ~$0.98/h
+  EOT
+  type        = list(string)
+  default     = ["g6.xlarge", "g5.xlarge"]
+
+  validation {
+    condition     = length(var.instance_types) > 0
+    error_message = "List at least one instance type."
+  }
 }
 
 variable "key_name" {
